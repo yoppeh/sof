@@ -929,6 +929,16 @@ static void test_find(void) {
             CHECK(want == SIZE_MAX ? rc == SOF_STRING_NO_MATCH : rc == SOF_STRING_OK && at == want);
         }
     }
+    // Single-byte match at the exact end of an un-terminated heap buffer.
+    char *exact = malloc(3);
+    char *one = malloc(1);
+    CHECK(exact != NULL && one != NULL);
+    memcpy(exact, "xyz", 3);
+    one[0] = 'z';
+    sof_string_t ev = sof_string_view(exact, 3);
+    CHECK(sof_string_find_bytes(&ev, 0, one, 1, &at) == SOF_STRING_OK && at == 2);
+    free(exact);
+    free(one);
 }
 
 static void test_case(void) {

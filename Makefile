@@ -86,7 +86,7 @@
 
 # Every library, each in a directory of its own, with its tests. Add a new
 # library here, in alphabetical order.
-MODULES = sof_alloc sof_base sof_bit sof_bloom sof_config sof_copt sof_csv sof_debug sof_digest sof_hash sof_hashmap sof_heap sof_intern sof_json sof_log sof_lru sof_mem sof_queue sof_random sof_rbtree sof_real sof_regex sof_ring sof_set sof_sort sof_stack sof_string sof_timer sof_toml sof_utf sof_vector
+MODULES = sof_alloc sof_base sof_bit sof_bloom sof_config sof_copt sof_csv sof_debug sof_diff sof_digest sof_hash sof_hashmap sof_heap sof_intern sof_json sof_log sof_lru sof_mem sof_queue sof_random sof_rbtree sof_real sof_regex sof_ring sof_set sof_sort sof_stack sof_string sof_timer sof_toml sof_utf sof_vector
 
 # Each library's Makefile builds and cleans its demo, so the demos aren't
 # listed here: running both would build one twice at once under make -j.

@@ -18,6 +18,7 @@ Libraries build on each other where that helps (_sof_hashmap_ uses _sof_hash_), 
 | [sof_copt](sof_copt/) | Command line options defined in any module and merged into one table at link time. |
 | [sof_csv](sof_csv/) | A streaming CSV reader and writer, a record at a time, following RFC 4180, with headers, columns by name and a strict mode. |
 | [sof_debug](sof_debug/) | Debug tracing to stderr, indented by call depth, that compiles away unless DEBUG is defined. |
+| [sof_diff](sof_diff/) | The differences between two sequences of anything, as an edit script of equal, deleted and inserted runs, by Myers' O(ND) algorithm in linear space, with hunks of context for unified diffs. |
 | [sof_digest](sof_digest/) | Message digests and checksums: SHA-256, SHA-512 and the rest of SHA-2, SHA-1 and MD5 for compatibility, and the CRC-32 and CRC-32C, of memory or of data in pieces, and hex conversion. |
 | [sof_hash](sof_hash/) | General-purpose hashing: bytes, strings and 64-bit values, using rapidhash, with streams that hash data in pieces, with a benchmark. |
 | [sof_hashmap](sof_hashmap/) | A hashmap with keys of any type, using open addressing. |
@@ -56,6 +57,7 @@ A library's demo is a real program, in its _demo/_ directory with its own Makefi
 | sof_copt | [lines](sof_copt/demo/) | Prints the lines of files, numbered, squeezed or cut to a range, with each feature's options defined in its own source file. | sof_copt, sof_string |
 | sof_csv | [csvcut](sof_csv/demo/) | Cuts columns out of CSV files by name or number, and converts between delimiters, line endings and quoting. | sof_copt, sof_csv, sof_string, sof_vector |
 | sof_debug | [hanoi](sof_debug/demo/) | Solves the Towers of Hanoi, printing each move, and traces its recursion in debug builds. | sof_copt, sof_debug, sof_stack |
+| sof_diff | [diff](sof_diff/demo/) | Compares two text files line by line and prints the differences in diff's normal format or as a unified diff, ignoring case or white space if asked. | sof_alloc, sof_copt, sof_diff, sof_intern, sof_string, sof_vector |
 | sof_digest | [digestsum](sof_digest/demo/) | Prints or checks the SHA-256 digests of files, or with -a any other digest or CRC of sof_digest's, in GNU sha256sum's format or BSD's tag format, reading lists from either. | sof_alloc, sof_copt, sof_digest, sof_string |
 | sof_hash | [hashsum](sof_hash/demo/) | Prints or checks the 64-bit hashes of files, or of each line, like md5sum. | sof_copt, sof_hash, sof_string |
 | sof_hashmap | [ngram](sof_hashmap/demo/) | Finds the n-grams of characters or words in text: the most frequent, and how often any given one occurs. | sof_alloc, sof_copt, sof_hashmap, sof_queue, sof_sort, sof_utf |

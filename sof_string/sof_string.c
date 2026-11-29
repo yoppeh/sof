@@ -112,7 +112,7 @@ static sof_string_error_t find_bytes(const sof_string_t *string, size_t start, c
             break;
         }
         i = (size_t)(p - s);
-        if (memcmp(s + i + 1, bytes + 1, length - 1) == 0) {
+        if (length == 1 || memcmp(s + i + 1, bytes + 1, length - 1) == 0) {
             if (offset != NULL) {
                 *offset = i;
             }

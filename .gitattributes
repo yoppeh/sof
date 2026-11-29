@@ -1,0 +1,5 @@
+# Check every file out exactly as it was committed. Git for Windows
+# converts LF to CRLF by default (core.autocrlf), which would change the
+# test data the tests read, such as csv-spectrum's and toml-test's files,
+# and the CRLF endings test-data/shakespeare.txt keeps on purpose.
+* -text

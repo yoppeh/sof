@@ -183,8 +183,12 @@ static void test_failures(void) {
     CHECK(p != NULL);
     state.fail_at = state.allocations + 1;
     CHECK(sof_alloc_realloc(&alloc, p, 4, 100) == NULL);
-    CHECK(sof_alloc_malloc(&alloc, SIZE_MAX) == NULL);
-    CHECK(sof_alloc_realloc(&alloc, p, 4, SIZE_MAX) == NULL);
+    // volatile, so gcc doesn't see a SIZE_MAX reach malloc() through the
+    // inlined helpers and warn (-Walloc-size-larger-than) about a request
+    // that is meant to fail.
+    volatile size_t huge = SIZE_MAX;
+    CHECK(sof_alloc_malloc(&alloc, huge) == NULL);
+    CHECK(sof_alloc_realloc(&alloc, p, 4, huge) == NULL);
     CHECK(strcmp(p, "abc") == 0);
     sof_alloc_free(&alloc, p, 4);
     CHECK(state.live == 0);

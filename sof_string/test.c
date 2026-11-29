@@ -1013,6 +1013,53 @@ static void test_free(void) {
     sof_string_free(&s);
 }
 
+static void test_detach(void) {
+    test_alloc_t state = {0};
+    sof_alloc_t alloc = test_allocator(&state);
+    sof_string_t s;
+    size_t size = 99;
+    CHECK(sof_string_init(&s, 0, &alloc) == SOF_STRING_OK);
+    CHECK(sof_string_append_cstr(&s, "hello, ") == SOF_STRING_OK);
+    CHECK(sof_string_append_cstr(&s, "world") == SOF_STRING_OK);
+    size_t want = s.size;
+    char *data = sof_string_detach(&s, &size);
+    CHECK(data != NULL && strcmp(data, "hello, world") == 0);
+    CHECK(size == want && size >= 13);
+    // The string is left dead, without its data being freed.
+    CHECK(s.data == NULL && s.length == 0 && s.size == 0);
+    CHECK(state.live == 1);
+    CHECK(sof_string_append_cstr(&s, "x") == SOF_STRING_ERROR);
+    // The caller frees the data with the string's allocator and its size.
+    sof_alloc_free(&alloc, data, size);
+    CHECK(state.live == 0 && state.bad == 0);
+    // A dead string has nothing to hand over.
+    size = 99;
+    CHECK(sof_string_detach(&s, &size) == NULL);
+    CHECK(size == 0);
+    // Nor have read-only strings, which are left as they are.
+    sof_string_t c = sof_string_const("const");
+    size = 99;
+    CHECK(sof_string_detach(&c, &size) == NULL);
+    CHECK(size == 0 && c.data != NULL && c.length == 5);
+    sof_string_t v = sof_string_view("view", 4);
+    CHECK(sof_string_detach(&v, NULL) == NULL);
+    CHECK(v.data != NULL && v.length == 4);
+    size = 99;
+    CHECK(sof_string_detach(NULL, &size) == NULL);
+    CHECK(size == 0);
+    // size can be NULL, and an empty string still has its NUL.
+    CHECK(sof_string_init(&s, 0, &alloc) == SOF_STRING_OK);
+    data = sof_string_detach(&s, NULL);
+    CHECK(data != NULL && data[0] == '\0');
+    sof_alloc_free(&alloc, data, 1);
+    CHECK(state.live == 0 && state.bad == 0);
+    // A detached string can be initialized again.
+    CHECK(sof_string_from_cstr(&s, "again", &alloc) == SOF_STRING_OK);
+    CHECK(strcmp(s.data, "again") == 0);
+    sof_string_free(&s);
+    CHECK(state.live == 0 && state.bad == 0);
+}
+
 static void test_random_edits(void) {
     // Random edits of a string, made to a plain array too, which the string
     // must match after each one.
@@ -1312,6 +1359,7 @@ int main(void) {
     run("find", test_find);
     run("tolower and toupper", test_case);
     run("free", test_free);
+    run("detach", test_detach);
     run("random edits", test_random_edits);
     run("custom allocator", test_custom_allocator);
     run("each allocation failing", test_no_memory);

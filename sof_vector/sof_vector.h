@@ -131,6 +131,25 @@ extern void *sof_vector_at(const sof_vector_t *v, size_t index);
 extern sof_vector_error_t sof_vector_clear(sof_vector_t *v);
 
 /**
+ * @brief Hand the vector's array over to the caller.
+ * @details The caller gets the array, with its count elements first to last
+ * and room for capacity, in a block of size bytes (capacity * element_size)
+ * allocated with the vector's allocator, and must free it with
+ * sof_alloc_free() and that allocator (the one given to sof_vector_init()),
+ * passing size. The elements go with it: the del_func isn't called. The
+ * sof_vector_t is left empty, as sof_vector_free() leaves it, and acts like a
+ * vector whose sof_vector_init() failed until it is initialized again.
+ * @param v The vector.
+ * @param count Where to store the number of elements, or NULL.
+ * @param size Where to store the size of the array in bytes, or NULL.
+ * @return The array, or NULL if v is NULL or not initialized, in which case
+ * nothing changes, or if the vector had no array (its capacity was 0), in
+ * which case it is still left empty. count and size are 0 when NULL is
+ * returned.
+ */
+extern void *sof_vector_detach(sof_vector_t *v, size_t *count, size_t *size);
+
+/**
  * @brief Find the first element equal to a key, looking at each in turn.
  * @details cmp_func is called with key and each element, from the first,
  * until it returns 0. The vector needn't be sorted; for a sorted vector,

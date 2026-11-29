@@ -31,6 +31,7 @@ sof_config/demo/ini
 sof_copt/demo/lines
 sof_csv/demo/csvcut
 sof_debug/demo/hanoi
+sof_diff/demo/diff
 sof_digest/demo/digestsum
 sof_hash/demo/hashsum
 sof_hashmap/demo/ngram

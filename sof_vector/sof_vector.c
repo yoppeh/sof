@@ -43,6 +43,27 @@ sof_vector_error_t sof_vector_clear(sof_vector_t *v) {
     return SOF_VECTOR_OK;
 }
 
+void *sof_vector_detach(sof_vector_t *v, size_t *count, size_t *size) {
+    if (count != NULL) {
+        *count = 0;
+    }
+    if (size != NULL) {
+        *size = 0;
+    }
+    if (v == NULL || !v->ready) {
+        return NULL;
+    }
+    void *elements = v->elements;
+    if (count != NULL) {
+        *count = v->count;
+    }
+    if (size != NULL && elements != NULL) {
+        *size = v->capacity * v->element_size;
+    }
+    memset(v, 0, sizeof(*v));
+    return elements;
+}
+
 void *sof_vector_find(const sof_vector_t *v, const void *key, sof_vector_compare_func_t cmp_func, void *ctx, size_t *index) {
     if (v == NULL || !v->ready || key == NULL || cmp_func == NULL) {
         return NULL;

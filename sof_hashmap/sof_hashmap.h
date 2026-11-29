@@ -67,9 +67,19 @@ typedef struct sof_hashmap_key_callbacks_t {
 extern const sof_hashmap_key_callbacks_t sof_hashmap_string_keys;
 
 /**
+ * @brief Key callbacks for NUL-terminated strings, which the map doesn't
+ * copy.
+ * @details The map stores the caller's string pointers, which must stay
+ * valid and unchanged while they are in the map, and never frees them, so
+ * the application owns the strings (in an arena, or freed by the map's
+ * del_func). Uses sof_hashmap_string_hash() and sof_hashmap_string_equal().
+ */
+extern const sof_hashmap_key_callbacks_t sof_hashmap_string_ref_keys;
+
+/**
  * @brief Hashes a NUL-terminated string; a hash callback for string keys.
- * @details Combine it with sof_hashmap_string_equal() and no copy or free
- * callbacks for a map that stores the caller's string pointers.
+ * @details sof_hashmap_string_keys and sof_hashmap_string_ref_keys use it,
+ * and it can be combined with callbacks of the application's own.
  */
 extern size_t sof_hashmap_string_hash(const void *key, void *ctx);
 

@@ -205,6 +205,22 @@ extern const char *sof_string_cstr(const sof_string_t *string);
 extern sof_string_error_t sof_string_delete(sof_string_t *string, size_t offset, size_t length);
 
 /**
+ * @brief Hands a string's memory over to the caller.
+ * @details The caller gets the string's data, length bytes followed by a NUL,
+ * in a block of size bytes allocated with the string's allocator, and must
+ * free it with sof_alloc_free() and that allocator (the one given when the
+ * string was initialized), passing size. The string is left dead, as
+ * sof_string_free() leaves it, without its data being freed.
+ * @param string The string to take the data from.
+ * @param size Where to store the size of the block, NUL included, or NULL.
+ * It is set to 0 when NULL is returned.
+ * @return The data, or NULL, with nothing changed, if string is NULL, dead, a
+ * sof_string_const() or a sof_string_view(), none of which has memory of its
+ * own.
+ */
+extern char *sof_string_detach(sof_string_t *string, size_t *size);
+
+/**
  * @brief Initializes a string with a copy of another.
  * @details target is overwritten without being freed, so it must not hold a
  * string of its own. The copy's memory is just large enough for its data.

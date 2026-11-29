@@ -334,6 +334,50 @@ static void test_identity_keys(void) {
     CHECK(sof_hashmap_free(&map) == SOF_HASHMAP_OK);
 }
 
+/// @brief A del_func that frees the element's key, a string allocated with
+/// the allocator in ctx.
+static void free_ref_key(sof_hashmap_element_t *element, void *ctx) {
+    sof_alloc_free(ctx, element->key, strlen(element->key) + 1);
+}
+
+static void test_string_ref_keys(void) {
+    // The map stores the caller's strings as they are, and the caller frees
+    // them, here in the del_func.
+    test_alloc_t state = {0};
+    sof_alloc_t alloc = test_allocator(&state);
+    sof_hashmap_t map;
+    char buf[32];
+    CHECK(sof_hashmap_string_ref_keys.copy == NULL && sof_hashmap_string_ref_keys.free == NULL);
+    CHECK(sof_hashmap_init(&map, &sof_hashmap_string_ref_keys, free_ref_key, &alloc, 1000, &alloc) == SOF_HASHMAP_OK);
+    size_t tables = state.allocations;
+    for (size_t i = 0; i < 1000; i++) {
+        key_name(buf, i);
+        char *key = sof_alloc_strndup(&alloc, buf, strlen(buf));
+        CHECK(key != NULL);
+        int created = 0;
+        sof_hashmap_element_t *e = sof_hashmap_insert(&map, key, &created);
+        CHECK(e != NULL && created && e->key == key);
+        e->data = (void *)(uintptr_t)i;
+    }
+    // Only the keys were allocated: the map copied none of them.
+    CHECK(state.allocations == tables + 1000);
+    // Lookups compare contents, so a key in another buffer finds the stored
+    // one, and inserting it again stores nothing new.
+    for (size_t i = 0; i < 1000; i++) {
+        sof_hashmap_element_t *e = sof_hashmap_find(&map, key_name(buf, i));
+        CHECK(e != NULL && e->key != buf && strcmp(e->key, buf) == 0);
+        CHECK((uintptr_t)e->data == i);
+    }
+    int created = 1;
+    CHECK(sof_hashmap_insert(&map, key_name(buf, 7), &created) == sof_hashmap_find(&map, buf));
+    CHECK(!created && map.count == 1000);
+    CHECK(sof_hashmap_find(&map, "key1000") == NULL);
+    CHECK(sof_hashmap_remove(&map, key_name(buf, 7)) == SOF_HASHMAP_OK);
+    CHECK(sof_hashmap_find(&map, buf) == NULL);
+    CHECK(sof_hashmap_free(&map) == SOF_HASHMAP_OK);
+    CHECK(state.live == 0 && state.bad == 0);
+}
+
 /// @brief Case-insensitive string keys; ctx counts calls to equal.
 static size_t nocase_hash(const void *key, void *ctx) {
     const unsigned char *s = key;
@@ -1153,6 +1197,7 @@ int main(void) {
     run("remove with the element's own key", test_remove_own_key);
     run("remove an element", test_remove_element);
     run("identity keys", test_identity_keys);
+    run("string keys the map doesn't copy", test_string_ref_keys);
     run("custom key callbacks", test_custom_keys);
     run("failed key copy", test_failed_copy);
     run("find and insert with a stored hash", test_hashed);

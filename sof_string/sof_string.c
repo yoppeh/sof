@@ -383,6 +383,21 @@ sof_string_error_t sof_string_delete(sof_string_t *string, size_t offset, size_t
     return SOF_STRING_OK;
 }
 
+char *sof_string_detach(sof_string_t *string, size_t *size) {
+    if (size != NULL) {
+        *size = 0;
+    }
+    if (string == NULL || string->size == 0) {
+        return NULL;
+    }
+    char *data = string->data;
+    if (size != NULL) {
+        *size = string->size;
+    }
+    memset(string, 0, sizeof(*string));
+    return data;
+}
+
 sof_string_error_t sof_string_dup(sof_string_t *target, const sof_string_t *source, const sof_alloc_t *alloc) {
     if (target == NULL || target == source) {
         return SOF_STRING_ERROR;

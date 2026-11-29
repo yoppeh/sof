@@ -157,6 +157,7 @@ static void check_dead(sof_vector_t *v) {
     CHECK(sof_vector_traverse(v, count_visit, NULL) == -1);
     CHECK(sof_vector_clear(v) == SOF_VECTOR_ERROR);
     CHECK(sof_vector_free(v) == SOF_VECTOR_ERROR);
+    CHECK(sof_vector_detach(v, NULL, NULL) == NULL);
     CHECK(x == 1);
     CHECK(v->ready == 0);
 }
@@ -541,6 +542,56 @@ static void test_shrink(void) {
     CHECK(state.bad == 0);
 }
 
+static void test_detach(void) {
+    test_alloc_t state = {0};
+    sof_alloc_t alloc = test_allocator(&state);
+    counts_t counts = {0};
+    sof_vector_t v;
+    size_t count = 99, size = 99;
+    CHECK(sof_vector_init(&v, sizeof(uint64_t), 0, count_delete, &counts, &alloc) == SOF_VECTOR_OK);
+    CHECK(push_range(&v, 0, 100));
+    size_t capacity = v.capacity;
+    uint64_t *elements = sof_vector_detach(&v, &count, &size);
+    CHECK(elements != NULL);
+    CHECK(count == 100);
+    CHECK(size == capacity * sizeof(uint64_t));
+    for (size_t i = 0; i < count; i++) {
+        CHECK(elements[i] == i);
+    }
+    // The elements went with the array, so the del_func saw none of them.
+    CHECK(counts.deletes == 0);
+    check_dead(&v);
+    CHECK(state.live == 1);
+    // The caller frees the array with the vector's allocator and its size.
+    sof_alloc_free(&alloc, elements, size);
+    CHECK(state.live == 0 && state.bad == 0);
+    // A dead vector has nothing to hand over.
+    count = size = 99;
+    CHECK(sof_vector_detach(&v, &count, &size) == NULL);
+    CHECK(count == 0 && size == 0);
+    // Nor does a vector with no array, which is still left empty.
+    CHECK(sof_vector_init(&v, sizeof(uint64_t), 0, count_delete, &counts, &alloc) == SOF_VECTOR_OK);
+    count = size = 99;
+    CHECK(sof_vector_detach(&v, &count, &size) == NULL);
+    CHECK(count == 0 && size == 0);
+    check_dead(&v);
+    // An emptied vector still has its array; count and size can be NULL.
+    CHECK(sof_vector_init(&v, sizeof(uint64_t), 4, count_delete, &counts, &alloc) == SOF_VECTOR_OK);
+    CHECK(push_range(&v, 0, 3));
+    CHECK(sof_vector_clear(&v) == SOF_VECTOR_OK);
+    CHECK(counts.deletes == 3);
+    elements = sof_vector_detach(&v, NULL, NULL);
+    CHECK(elements != NULL);
+    check_dead(&v);
+    sof_alloc_free(&alloc, elements, 4 * sizeof(uint64_t));
+    CHECK(state.live == 0 && state.bad == 0);
+    // A detached vector can be initialized again.
+    CHECK(sof_vector_init(&v, sizeof(uint64_t), 0, NULL, NULL, &alloc) == SOF_VECTOR_OK);
+    CHECK(push_range(&v, 0, 10));
+    CHECK(sof_vector_free(&v) == SOF_VECTOR_OK);
+    CHECK(state.live == 0 && state.bad == 0);
+}
+
 static void test_find(void) {
     sof_vector_t v;
     counts_t counts = {0};
@@ -806,6 +857,9 @@ static void test_null(void) {
     size_t index = 99;
     CHECK(sof_vector_at(NULL, 0) == NULL);
     CHECK(sof_vector_clear(NULL) == SOF_VECTOR_ERROR);
+    CHECK(sof_vector_detach(NULL, &index, NULL) == NULL);
+    CHECK(index == 0);
+    index = 99;
     CHECK(sof_vector_find(NULL, &x, compare, NULL, &index) == NULL);
     CHECK(sof_vector_free(NULL) == SOF_VECTOR_ERROR);
     CHECK(sof_vector_insert(NULL, 0, &x) == SOF_VECTOR_ERROR);
@@ -1081,6 +1135,7 @@ int main(void) {
     run("reserve", test_reserve);
     run("resize", test_resize);
     run("shrink", test_shrink);
+    run("detach", test_detach);
     run("find", test_find);
     run("binary search", test_search);
     run("sort", test_sort);

@@ -47,6 +47,13 @@ const sof_hashmap_key_callbacks_t sof_hashmap_string_keys = {
     string_free,
 };
 
+const sof_hashmap_key_callbacks_t sof_hashmap_string_ref_keys = {
+    sof_hashmap_string_hash,
+    sof_hashmap_string_equal,
+    NULL,
+    NULL,
+};
+
 /// @brief Returns the smallest power-of-two capacity, at least min_capacity,
 /// that holds keys elements without growing, which sof_hashmap_insert() does
 /// once three quarters of it are in use; or 0 if there is none.

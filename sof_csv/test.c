@@ -632,6 +632,16 @@ static void test_read_file(void) {
     size_t length = 99;
     char buffer[4];
     CHECK(sof_csv_read_file(buffer, sizeof(buffer), &length, NULL) == 1 && length == 0);
+    // Nor are a NULL buffer or length.
+    f = tmpfile();
+    CHECK(f != NULL);
+    fputs("a,b\n", f);
+    rewind(f);
+    length = 99;
+    CHECK(sof_csv_read_file(NULL, sizeof(buffer), &length, f) == 1 && length == 0);
+    CHECK(sof_csv_read_file(buffer, sizeof(buffer), NULL, f) == 1);
+    CHECK(sof_csv_read_file(buffer, sizeof(buffer), &length, f) == 0 && length == 4 && memcmp(buffer, "a,b\n", 4) == 0);
+    fclose(f);
 }
 
 static void test_writer(void) {
@@ -773,6 +783,13 @@ static void test_writer_output(void) {
     sof_csv_writer_free(&w);
     fclose(f);
     CHECK(sof_csv_write_file("x", 1, NULL) == 1);
+    // NULL data is an error unless there are no bytes to write.
+    f = tmpfile();
+    CHECK(f != NULL);
+    CHECK(sof_csv_write_file(NULL, 1, f) == 1);
+    CHECK(sof_csv_write_file(NULL, 0, f) == 0);
+    CHECK(ftell(f) == 0);
+    fclose(f);
 }
 
 static void test_writer_runs(void) {

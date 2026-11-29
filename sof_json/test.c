@@ -92,6 +92,7 @@ typedef struct token_row_t {
 static const char sample_text[] = "{\"a\": [1, -2.5e3, true, false, null],\n \"b\": {\"c\": \"d\"}, \"\": []}";
 
 static int chunks_read(char *buffer, size_t size, size_t *length, void *ctx);
+static int overlong_read(char *buffer, size_t size, size_t *length, void *ctx);
 static int error_at(const char *json, unsigned flags, sof_json_error_t code, size_t line, size_t column);
 static int number_is(double value, const char *expected);
 static int output_is(const sof_json_writer_t *w, const char *expected);
@@ -127,6 +128,15 @@ static int chunks_read(char *buffer, size_t size, size_t *length, void *ctx) {
     memcpy(buffer, c->data + c->position, n);
     c->position += n;
     *length = n;
+    return 0;
+}
+
+/// @brief A broken read function: says it gave one byte more than it was
+/// asked for, without writing any.
+static int overlong_read(char *buffer, size_t size, size_t *length, void *ctx) {
+    (void)buffer;
+    (void)ctx;
+    *length = size + 1;
     return 0;
 }
 
@@ -534,6 +544,17 @@ static void test_compact(void) {
 
 static void test_indent(void) {
     sof_json_writer_t w;
+    // Indentation whose width doesn't fit a size_t is too much to write. The
+    // writer starts with an indent of 1, so its first lines are short, and is
+    // then given one that, two levels deep, would wrap to 0.
+    CHECK(sof_json_writer_init(&w, 1, 0, NULL, NULL, NULL) == SOF_JSON_OK);
+    CHECK(sof_json_writer_array_begin(&w) == SOF_JSON_OK);
+    CHECK(sof_json_writer_array_begin(&w) == SOF_JSON_OK);
+    w.indent = SIZE_MAX / 2 + 1;
+    size_t written = w.out.length;
+    CHECK(sof_json_writer_int(&w, 1) == SOF_JSON_NO_MEM && w.out.length == written);
+    sof_json_writer_free(&w);
+
     CHECK(sof_json_writer_init(&w, 2, 0, NULL, NULL, NULL) == SOF_JSON_OK);
     CHECK(sof_json_writer_object_begin(&w) == SOF_JSON_OK);
     CHECK(sof_json_writer_key(&w, "a") == SOF_JSON_OK);
@@ -1998,6 +2019,11 @@ static void test_reader_null(void) {
     // No bytes at all is no JSON.
     CHECK(sof_json_reader_init_bytes(&r, 0, NULL, 0, NULL) == SOF_JSON_OK);
     CHECK(sof_json_reader_next(&r, &t) == SOF_JSON_SYNTAX && r.line == 1 && r.column == 1);
+    sof_json_reader_free(&r);
+
+    // A read function that says it gave more than it was asked for fails.
+    CHECK(sof_json_reader_init(&r, 0, overlong_read, NULL, NULL) == SOF_JSON_OK);
+    CHECK(sof_json_reader_next(&r, &t) == SOF_JSON_READ);
     sof_json_reader_free(&r);
 
     // sof_json_read_file().

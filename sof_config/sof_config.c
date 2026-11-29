@@ -608,6 +608,9 @@ static sof_config_error_t store(sof_config_t *config, size_t line) {
         return SOF_CONFIG_OK;
     }
     if (config->count == state->capacity) {
+        if (state->capacity > SIZE_MAX / 2 / sizeof(sof_config_entry_t *)) {
+            return SOF_CONFIG_NO_MEM;
+        }
         size_t capacity = state->capacity == 0 ? entries_size : state->capacity * 2;
         sof_config_entry_t **entries = sof_alloc_realloc(&state->alloc, state->entries, state->capacity * sizeof(sof_config_entry_t *), capacity * sizeof(sof_config_entry_t *));
         if (entries == NULL) {
@@ -636,6 +639,9 @@ static sof_config_error_t store(sof_config_t *config, size_t line) {
 static sof_config_error_t text_append(text_t *text, int ch) {
     // Keep room for the NUL.
     if (text->length + 1 == text->capacity) {
+        if (text->capacity > SIZE_MAX / 2) {
+            return SOF_CONFIG_NO_MEM;
+        }
         char *data = sof_alloc_realloc(text->alloc, text->data, text->capacity, text->capacity * 2);
         if (data == NULL) {
             return SOF_CONFIG_NO_MEM;

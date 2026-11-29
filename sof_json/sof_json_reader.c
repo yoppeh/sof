@@ -181,15 +181,14 @@ static sof_json_error_t fill(sof_json_reader_t *r, int *got) {
         r->size *= 2;
     }
     size_t n = 0;
-    if (r->read(r->buffer + r->length, r->size - r->length, &n, r->ctx) != 0) {
+    // A read function that says it gave more than it was asked for has
+    // failed: the bytes past what it wrote would be whatever the buffer held.
+    if (r->read(r->buffer + r->length, r->size - r->length, &n, r->ctx) != 0 || n > r->size - r->length) {
         return SOF_JSON_READ;
     }
     if (n == 0) {
         r->ended = 1;
         return SOF_JSON_OK;
-    }
-    if (n > r->size - r->length) {
-        n = r->size - r->length;
     }
     r->length += n;
     *got = 1;

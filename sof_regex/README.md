@@ -52,11 +52,11 @@ The machine code is small: `sof_regex_jit_size()` gives 412 bytes for `\d+` and 
 
 ## Patterns
 
-Patterns are in PCRE2's syntax, which is Perl's. They match bytes, not UTF-8 characters, so `.` matches one byte of a multi-byte character, and NULs and bytes above 0x7f can be matched like any other (`\x00`, `[\x80-\xff]`). Options are set inside the pattern: `(?i)` for case-insensitive matching, `(?m)` for `^` and `$` at line breaks, and so on.
+Patterns are in PCRE2's syntax, which is Perl's. They match bytes, not UTF-8 characters, so `.` matches one byte of a multi-byte character, and NULs and bytes above 0x7f can be matched like any other (`\x00`, `[\x80-\xff]`). Options are set inside the pattern: `(?i)` for case-insensitive matching, `(?m)` for `^` and `$` at line breaks, and so on. `(*UTF)` at the start of a pattern makes it match UTF-8 characters, and the subject must then be valid UTF-8, or a search returns **SOF_REGEX_MATCH_ERROR**.
 
 A search or split starts at the position the caller gives it, but sees the whole string, so `^` matches only at the very start, and `\b` and lookbehinds see the bytes before the position.
 
-A regex that can match the empty string needs a rule to keep it from matching in the same place forever. `sof_regex_find()` moves one byte past an empty match, as JavaScript does, so `x*` in "ab" matches at **0**, **1** and **2**; one consequence is that after an empty match, a longer match at the same place is passed over (`|a` in "a" matches the empty string at **0** and **1**, never "a"). `sof_regex_split()` never takes an empty match at the start of a field as a delimiter, so `x*` splits "ab" into "a", "b" and "".
+A regex that can match the empty string needs a rule to keep it from matching in the same place forever. `sof_regex_find()` moves one byte past an empty match, as JavaScript does, so `x*` in "ab" matches at **0**, **1** and **2**, or in UTF mode, set by `(*UTF)` at the start of the pattern, one UTF-8 character, since PCRE2 then refuses to start a search inside one; one consequence is that after an empty match, a longer match at the same place is passed over (`|a` in "a" matches the empty string at **0** and **1**, never "a"). `sof_regex_split()` never takes an empty match at the start of a field as a delimiter, so `x*` splits "ab" into "a", "b" and "".
 
 ## Functions
 
@@ -74,7 +74,7 @@ The size in bytes of _regex_'s machine code, which is the memory `sof_regex_jit(
 
 `sof_regex_error_t sof_regex_find(sof_regex_t *regex, const sof_string_t *subject, size_t *position, size_t *match_offset, size_t *match_length)`
 
-Find the next match of _regex_ in _subject_, starting at _*position_, and set _*match_offset_ and _*match_length_ to it; either can be **NULL** if it isn't wanted. _*position_ is set past the match, or a byte past an empty one, so a loop of calls finds every match in turn:
+Find the next match of _regex_ in _subject_, starting at _*position_, and set _*match_offset_ and _*match_length_ to it; either can be **NULL** if it isn't wanted. _*position_ is set past the match, or a byte past an empty one (a character, in UTF mode), so a loop of calls finds every match in turn:
 
     size_t position = 0, offset, length;
     while (sof_regex_find(&re, &s, &position, &offset, &length) == SOF_REGEX_OK) { ... }

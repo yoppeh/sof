@@ -65,8 +65,9 @@ typedef struct sof_regex_t {
  * @endcode
  * After an empty match, *position moves one byte past it, so a regex that
  * can match the empty string doesn't find the same match forever ("x*" in
- * "ab" matches at 0, 1 and 2). The subject is only read, and ^ matches only
- * at its start, whatever *position is. A dead subject is empty.
+ * "ab" matches at 0, 1 and 2), or in UTF mode, set by "(*UTF)" at the
+ * pattern's start, one UTF-8 character. The subject is only read, and ^
+ * matches only at its start, whatever *position is. A dead subject is empty.
  * @param regex The regular expression.
  * @param subject The string to search.
  * @param position Where to start, set past the match on SOF_REGEX_OK and

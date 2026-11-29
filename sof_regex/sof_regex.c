@@ -28,6 +28,7 @@ static sof_regex_error_t match_error(int rc);
 static void *regex_malloc(PCRE2_SIZE size, void *memory);
 static void regex_release(void *p, void *memory);
 static void subject_bytes(const sof_string_t *subject, PCRE2_SPTR *data, size_t *length);
+static int utf(const sof_regex_t *regex);
 
 /// @brief Runs pcre2_match() for regex. Where the pattern was compiled by
 /// the JIT, which runs on 32 KiB of the machine's stack, a match that needs
@@ -87,6 +88,13 @@ static void subject_bytes(const sof_string_t *subject, PCRE2_SPTR *data, size_t 
     }
 }
 
+/// @brief Says whether regex matches UTF-8 characters rather than bytes,
+/// as a pattern starting with "(*UTF)" does.
+static int utf(const sof_regex_t *regex) {
+    uint32_t options = 0;
+    return pcre2_pattern_info(regex->code, PCRE2_INFO_ALLOPTIONS, &options) == 0 && (options & PCRE2_UTF) != 0;
+}
+
 sof_regex_error_t sof_regex_find(sof_regex_t *regex, const sof_string_t *subject, size_t *position, size_t *match_offset, size_t *match_length) {
     PCRE2_SPTR data;
     size_t length;
@@ -108,8 +116,15 @@ sof_regex_error_t sof_regex_find(sof_regex_t *regex, const sof_string_t *subject
     if (match_length != NULL) {
         *match_length = ovector[1] - ovector[0];
     }
-    // Past an empty match by a byte, so the next search can't find it again.
+    // Past an empty match by a byte, so the next search can't find it again,
+    // or in UTF mode, set by "(*UTF)", by a character, since PCRE2 refuses
+    // to start in the middle of one.
     *position = ovector[1] > ovector[0] ? ovector[1] : ovector[0] + 1;
+    if (ovector[1] == ovector[0] && utf(regex)) {
+        while (*position < length && (data[*position] & 0xc0) == 0x80) {
+            (*position)++;
+        }
+    }
     return SOF_REGEX_OK;
 }
 

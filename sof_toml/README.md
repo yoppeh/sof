@@ -142,7 +142,7 @@ Parse the _length_ bytes at _text_, a TOML 1.1.0 document in UTF-8, into _d_, re
 
 `sof_toml_error_t sof_toml_doc_read(sof_toml_doc_t *d, sof_toml_read_func_t read, void *ctx)`
 
-Read a TOML text to its end through the function _read_, such as `sof_toml_read_file()`, which is passed _ctx_, such as a `FILE *`, at least **SOF_TOML_READ_SIZE** bytes at a time, straight into the string that holds the text, and parse it into _d_ as `sof_toml_doc_parse()` does. The text is kept only while it is parsed, so an application that will use the values' spans reads the text itself and calls `sof_toml_doc_parse()`. Returns as `sof_toml_doc_parse()` does, and **SOF_TOML_READ** if the read function failed, or **SOF_TOML_ERROR** if _read_ is **NULL**.
+Read a TOML text to its end through the function _read_, such as `sof_toml_read_file()`, which is passed _ctx_, such as a `FILE *`, at least **SOF_TOML_READ_SIZE** bytes at a time, straight into the string that holds the text, and parse it into _d_ as `sof_toml_doc_parse()` does. The text is kept only while it is parsed, so an application that will use the values' spans reads the text itself and calls `sof_toml_doc_parse()`. Returns as `sof_toml_doc_parse()` does, and **SOF_TOML_READ** if the read function failed or gave more bytes than asked for, or **SOF_TOML_ERROR** if _read_ is **NULL**.
 
 `int sof_toml_read_file(char *buffer, size_t size, size_t *length, void *ctx)`
 
@@ -356,7 +356,7 @@ The write function. It is called with the _length_ bytes of output at _data_, wh
 
     typedef int (*sof_toml_read_func_t)(char *buffer, size_t size, size_t *length, void *ctx);
 
-The read function. It is called with a _buffer_ of _size_ bytes and the _ctx_ given to `sof_toml_doc_read()`, and puts up to _size_ bytes in _buffer_ and their number in _length_, which is **0** at the end of the input. It may return fewer bytes than _size_, as a pipe or socket does. It returns **0**, or non-zero if the input couldn't be read, which `sof_toml_doc_read()` returns as **SOF_TOML_READ**. It must not call into the document.
+The read function. It is called with a _buffer_ of _size_ bytes and the _ctx_ given to `sof_toml_doc_read()`, and puts up to _size_ bytes in _buffer_ and their number in _length_, which is **0** at the end of the input. It may return fewer bytes than _size_, as a pipe or socket does. It returns **0**, or non-zero if the input couldn't be read, which `sof_toml_doc_read()` returns as **SOF_TOML_READ**, as it does a _length_ greater than _size_. It must not call into the document.
 
     typedef struct sof_toml_span_t {
         size_t offset;                  // the first byte's, from the start of the text

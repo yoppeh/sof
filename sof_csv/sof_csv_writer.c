@@ -134,7 +134,7 @@ static int usable(const sof_csv_writer_t *w) {
 
 int sof_csv_write_file(const char *data, size_t length, void *ctx) {
     FILE *f = ctx;
-    if (f == NULL) {
+    if (f == NULL || (data == NULL && length != 0)) {
         return 1;
     }
     return fwrite(data, 1, length, f) == length ? 0 : 1;

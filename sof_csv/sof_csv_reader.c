@@ -300,8 +300,11 @@ static int usable(const sof_csv_reader_t *r) {
 
 int sof_csv_read_file(char *buffer, size_t size, size_t *length, void *ctx) {
     FILE *f = ctx;
+    if (length == NULL) {
+        return 1;
+    }
     *length = 0;
-    if (f == NULL) {
+    if (f == NULL || buffer == NULL) {
         return 1;
     }
     *length = fread(buffer, 1, size, f);

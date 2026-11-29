@@ -239,6 +239,11 @@ static void test_find(void) {
         CASE("a\0b\0", "[^\\x00]+", "[a]@0[b]@2"),
         CASE("a\xff\x80z", "[\\x80-\\xff]+", "[\\xff\\x80]@1"),
         CASE("\xc3\xa9", ".", "[\\xc3]@0[\\xa9]@1"),
+        // In UTF mode, a search moves on past an empty match by a character,
+        // since PCRE2 won't start one inside a character.
+        CASE("\xc3\xa9", "(*UTF).", "[\\xc3\\xa9]@0"),
+        CASE("\xc3\xa9", "(*UTF)x*", "[]@0[]@2"),
+        CASE("a\xe2\x82\xac\xf0\x9f\x98\x80z", "(*UTF)x*", "[]@0[]@1[]@4[]@8[]@9"),
     };
 #undef CASE
     text_t matches;

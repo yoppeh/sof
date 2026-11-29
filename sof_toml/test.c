@@ -80,6 +80,7 @@ typedef struct error_row_t {
 typedef int (*suite_func_t)(const char *name, const char *toml, size_t length, const sof_json_value_t *json, void *ctx);
 
 static int chunks_read(char *buffer, size_t size, size_t *length, void *ctx);
+static int overlong_read(char *buffer, size_t size, size_t *length, void *ctx);
 static int64_t datetime_instant(sof_toml_type_t type, const sof_toml_datetime_t *dt);
 static int encode(sof_toml_writer_t *w, const sof_json_value_t *j);
 static int encode_members(sof_toml_writer_t *w, const sof_json_value_t *object);
@@ -175,6 +176,15 @@ static int chunks_read(char *buffer, size_t size, size_t *length, void *ctx) {
     memcpy(buffer, c->data + c->position, n);
     c->position += n;
     *length = n;
+    return 0;
+}
+
+/// @brief A broken read function: says it gave one byte more than it was
+/// asked for, without writing any.
+static int overlong_read(char *buffer, size_t size, size_t *length, void *ctx) {
+    (void)buffer;
+    (void)ctx;
+    *length = size + 1;
     return 0;
 }
 
@@ -1121,6 +1131,8 @@ static void test_doc_read(void) {
     sof_toml_doc_init(&d, NULL);
     CHECK(sof_toml_doc_read(&d, chunks_read, &chunks) == SOF_TOML_SYNTAX && d.line == 2 && d.column == 5);
     CHECK(sof_toml_doc_read(&d, NULL, NULL) == SOF_TOML_ERROR);
+    // A read function that says it gave more than it was asked for fails.
+    CHECK(sof_toml_doc_read(&d, overlong_read, NULL) == SOF_TOML_READ && d.root == NULL);
     sof_toml_doc_free(&d);
     // And from a file.
     FILE *f = tmpfile();

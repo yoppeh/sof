@@ -66,7 +66,7 @@ Initialize the reader _r_. _delimiter_ is the byte between fields, such as **,**
 
 `int sof_csv_read_file(char *buffer, size_t size, size_t *length, void *ctx)`
 
-A read function for a `FILE *`, which is its _ctx_. It reads up to _size_ bytes into _buffer_ with `fread()` and stores how many in _length_, **0** at the end of the file. It never closes the file. Returns **0**, or **1** if the file couldn't be read or _ctx_ is **NULL**.
+A read function for a `FILE *`, which is its _ctx_. It reads up to _size_ bytes into _buffer_ with `fread()` and stores how many in _length_, **0** at the end of the file. It never closes the file. Returns **0**, or **1** if the file couldn't be read, or _ctx_, _buffer_ or _length_ is **NULL**.
 
 `sof_csv_error_t sof_csv_reader_next(sof_csv_reader_t *r, sof_string_t **fields, size_t *count)`
 
@@ -105,7 +105,7 @@ Initialize the writer _w_. _delimiter_ is the byte to write between fields; it c
 
 `int sof_csv_write_file(const char *data, size_t length, void *ctx)`
 
-A write function for a `FILE *`, which is its _ctx_. It writes the _length_ bytes at _data_ with `fwrite()`, and never flushes or closes the file. Returns **0**, or **1** if the bytes couldn't all be written or _ctx_ is **NULL**.
+A write function for a `FILE *`, which is its _ctx_. It writes the _length_ bytes at _data_ with `fwrite()`, and never flushes or closes the file. Returns **0**, or **1** if the bytes couldn't all be written, _ctx_ is **NULL**, or _data_ is **NULL** and _length_ isn't **0**.
 
 `sof_csv_error_t sof_csv_writer_field(sof_csv_writer_t *w, const char *s)`
 

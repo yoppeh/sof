@@ -155,6 +155,9 @@ static sof_json_error_t append_line(sof_json_writer_t *w, size_t level) {
     if (w->indent == 0) {
         return SOF_JSON_OK;
     }
+    if (level > SIZE_MAX / w->indent) {
+        return SOF_JSON_NO_MEM;
+    }
     sof_json_error_t rc = append_char(w, '\n');
     size_t remaining = level * w->indent;
     while (rc == SOF_JSON_OK && remaining > 0) {

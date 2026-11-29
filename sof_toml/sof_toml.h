@@ -180,7 +180,8 @@ typedef struct sof_toml_datetime_t {
  * in *length, which is 0 at the end of the input. It may return fewer bytes
  * than size, as a pipe or socket does. It must not call into the document.
  * @return 0, or non-zero if the input couldn't be read, which
- * sof_toml_doc_read() returns as SOF_TOML_READ.
+ * sof_toml_doc_read() returns as SOF_TOML_READ, as it does a *length
+ * greater than size.
  */
 typedef int (*sof_toml_read_func_t)(char *buffer, size_t size, size_t *length, void *ctx);
 
@@ -469,7 +470,8 @@ extern sof_toml_error_t sof_toml_doc_parse(sof_toml_doc_t *d, const void *text, 
  * @param read The function input comes from, such as sof_toml_read_file().
  * @param ctx The context pointer passed to read, such as a FILE *.
  * @return As sof_toml_doc_parse(), and SOF_TOML_READ if the read function
- * failed, or SOF_TOML_ERROR if read is NULL.
+ * failed or gave more bytes than asked for, or SOF_TOML_ERROR if read is
+ * NULL.
  */
 extern sof_toml_error_t sof_toml_doc_read(sof_toml_doc_t *d, sof_toml_read_func_t read, void *ctx);
 
@@ -477,7 +479,8 @@ extern sof_toml_error_t sof_toml_doc_read(sof_toml_doc_t *d, sof_toml_read_func_
  * @brief A read function for a FILE *.
  * @details Pass it to sof_toml_doc_read() with the FILE * as ctx. It reads
  * with fread(), and never closes the file.
- * @return 0, or 1 if the file couldn't be read or ctx is NULL.
+ * @return 0, or 1 if the file couldn't be read, or ctx, buffer or length
+ * is NULL.
  */
 extern int sof_toml_read_file(char *buffer, size_t size, size_t *length, void *ctx);
 

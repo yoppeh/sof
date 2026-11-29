@@ -173,6 +173,9 @@ static sof_toml_error_t array_push(parser_t *p, node_t *array, node_t *element) 
     sof_toml_value_t *a = &array->value;
     const sof_toml_value_t **elements = (const sof_toml_value_t **)a->as.elements;
     if (a->length == array->capacity) {
+        if (array->capacity > SIZE_MAX / 2 / sizeof(*elements)) {
+            return fail(p, SOF_TOML_NO_MEM, p->i, NULL);
+        }
         size_t capacity = array->capacity == 0 ? ITEMS_MIN : array->capacity * 2;
         elements = sof_mem_arena_realloc(&p->d->arena, elements, array->capacity * sizeof(*elements), capacity * sizeof(*elements));
         if (elements == NULL) {
@@ -905,6 +908,9 @@ static sof_toml_error_t member_add(parser_t *p, node_t *table, const part_t *k, 
     sof_toml_value_t *t = &table->value;
     sof_toml_member_t *members = (sof_toml_member_t *)t->as.table.members;
     if (t->length == table->capacity) {
+        if (table->capacity > SIZE_MAX / 2 / sizeof(*members)) {
+            return fail(p, SOF_TOML_NO_MEM, p->i, NULL);
+        }
         size_t capacity = table->capacity == 0 ? ITEMS_MIN : table->capacity * 2;
         members = sof_mem_arena_realloc(&p->d->arena, members, table->capacity * sizeof(*members), capacity * sizeof(*members));
         if (members == NULL) {
@@ -1613,14 +1619,17 @@ sof_toml_error_t sof_toml_doc_read(sof_toml_doc_t *d, sof_toml_read_func_t read,
             break;
         }
         size_t size = input.size - 1 - input.length;
-        if (read(room, size, &got, ctx) != 0) {
+        // A read function that says it gave more than it was asked for has
+        // failed: the bytes past what it wrote would be whatever the string
+        // held.
+        if (read(room, size, &got, ctx) != 0 || got > size) {
             rc = SOF_TOML_READ;
             break;
         }
         if (got == 0) {
             break;
         }
-        sof_string_commit(&input, got < size ? got : size);
+        sof_string_commit(&input, got);
     }
     if (rc == SOF_TOML_OK) {
         rc = sof_toml_doc_parse(d, input.data, input.length);

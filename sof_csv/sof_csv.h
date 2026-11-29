@@ -243,7 +243,8 @@ typedef struct sof_csv_writer_t {
  * @brief A read function for a FILE *.
  * @details Pass it to sof_csv_reader_init() with the FILE * as ctx. It
  * reads with fread(), and never closes the file.
- * @return 0, or 1 if the file couldn't be read or ctx is NULL.
+ * @return 0, or 1 if the file couldn't be read, or ctx, buffer or length
+ * is NULL.
  */
 extern int sof_csv_read_file(char *buffer, size_t size, size_t *length, void *ctx);
 
@@ -368,7 +369,8 @@ extern const sof_csv_span_t *sof_csv_reader_spans(const sof_csv_reader_t *r, siz
  * @brief A write function for a FILE *.
  * @details Pass it to sof_csv_writer_init() with the FILE * as ctx. It
  * writes with fwrite(), and never flushes or closes the file.
- * @return 0, or 1 if the bytes couldn't all be written or ctx is NULL.
+ * @return 0, or 1 if the bytes couldn't all be written, ctx is NULL, or
+ * data is NULL and length isn't 0.
  */
 extern int sof_csv_write_file(const char *data, size_t length, void *ctx);
 

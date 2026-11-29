@@ -149,7 +149,8 @@ typedef enum sof_json_type_t {
  * return fewer bytes than size, as a pipe or socket does. It must not call
  * into the reader.
  * @return 0, or non-zero if the input couldn't be read, which
- * sof_json_reader_next() returns as SOF_JSON_READ.
+ * sof_json_reader_next() returns as SOF_JSON_READ, as it does a *length
+ * greater than size.
  */
 typedef int (*sof_json_read_func_t)(char *buffer, size_t size, size_t *length, void *ctx);
 
@@ -526,7 +527,8 @@ extern sof_json_error_t sof_json_number_uint(const char *text, size_t length, ui
  * @brief A read function for a FILE *.
  * @details Pass it to sof_json_reader_init() with the FILE * as ctx. It
  * reads with fread(), and never closes the file.
- * @return 0, or 1 if the file couldn't be read or ctx is NULL.
+ * @return 0, or 1 if the file couldn't be read, or ctx, buffer or length
+ * is NULL.
  */
 extern int sof_json_read_file(char *buffer, size_t size, size_t *length, void *ctx);
 
@@ -616,7 +618,8 @@ extern sof_json_error_t sof_json_reader_init_bytes(sof_json_reader_t *r, unsigne
  * unless a token is returned.
  * @return SOF_JSON_OK; SOF_JSON_NO_MATCH at the end of the input, after
  * the value, or with SOF_JSON_LINES, after the last value;
- * SOF_JSON_NO_MEM; SOF_JSON_READ if the read function failed;
+ * SOF_JSON_NO_MEM; SOF_JSON_READ if the read function failed or gave more
+ * bytes than asked for;
  * SOF_JSON_SYNTAX if the input isn't JSON, which includes input that ends
  * before the value does, and without SOF_JSON_LINES, input with anything
  * but whitespace after the value or none at all; SOF_JSON_TOO_DEEP if

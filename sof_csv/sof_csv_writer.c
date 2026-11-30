@@ -137,6 +137,10 @@ int sof_csv_write_file(const char *data, size_t length, void *ctx) {
     if (f == NULL || (data == NULL && length != 0)) {
         return 1;
     }
+    // fwrite() mustn't be given NULL, even with nothing to write.
+    if (length == 0) {
+        return 0;
+    }
     return fwrite(data, 1, length, f) == length ? 0 : 1;
 }
 

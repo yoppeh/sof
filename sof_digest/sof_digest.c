@@ -487,7 +487,8 @@ __attribute__((target("pclmul,sse4.1"))) static uint32_t crc_fold_x86(const uint
 
 /// @brief Runs length bytes at p through the CRC-32C register crc with
 /// SSE4.2's crc32 instruction, 8 bytes at a time, compiled for SSE4.2
-/// alone, so it is called only on a processor that has it.
+/// and crc32 alone (newer clang counts crc32 apart from SSE4.2), so it is
+/// called only on a processor that has them.
 __attribute__((target("sse4.2,crc32"))) static uint32_t crc32c_x86(uint32_t crc, const unsigned char *p, size_t length) {
     uint64_t c = crc;
     for (; length >= 8; length -= 8, p += 8) {

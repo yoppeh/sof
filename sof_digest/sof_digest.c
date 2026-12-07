@@ -62,6 +62,7 @@
 #endif
 #if !defined(SOF_DIGEST_PORTABLE) && defined(__x86_64__) && defined(__GNUC__)
 #define DIGEST_X86 1
+#include <cpuid.h>
 #include <immintrin.h>
 #endif
 
@@ -99,6 +100,7 @@ static uint32_t crc_shift(uint32_t poly, const uint32_t *x8n, uint32_t crc, uint
 static uint32_t crc32_register(uint32_t crc, const unsigned char *p, size_t length);
 static uint32_t crc32c_register(uint32_t crc, const unsigned char *p, size_t length);
 #if defined(DIGEST_X86)
+static int x86_has_sha(void);
 static uint32_t crc_fold_x86(const uint64_t *k, uint32_t crc, const unsigned char *p, size_t length);
 static uint32_t crc32c_x86(uint32_t crc, const unsigned char *p, size_t length);
 #endif
@@ -485,6 +487,26 @@ __attribute__((target("pclmul,sse4.1"))) static uint32_t crc_fold_x86(const uint
     return (uint32_t)_mm_extract_epi32(x1, 1);
 }
 
+/// @brief Says whether the processor has the SHA extensions and SSE4.1,
+/// which sha1_blocks_x86() and sha256_blocks_x86() need, asking cpuid
+/// once: clang before 19 has no "sha" for __builtin_cpu_supports().
+static int x86_has_sha(void) {
+    // 0 not yet asked, 1 without, 2 with; any thread may ask, all alike
+    static int known = 0;
+    int answer = __atomic_load_n(&known, __ATOMIC_RELAXED);
+    if (answer == 0) {
+        unsigned int a, b, c, d;
+        int has = __get_cpuid(1, &a, &b, &c, &d) && (c & (1u << 19)) != 0 && __get_cpuid_max(0, NULL) >= 7;
+        if (has) {
+            __cpuid_count(7, 0, a, b, c, d);
+            has = (b & (1u << 29)) != 0;
+        }
+        answer = has ? 2 : 1;
+        __atomic_store_n(&known, answer, __ATOMIC_RELAXED);
+    }
+    return answer == 2;
+}
+
 /// @brief Runs length bytes at p through the CRC-32C register crc with
 /// SSE4.2's crc32 instruction, 8 bytes at a time, compiled for SSE4.2
 /// and crc32 alone (newer clang counts crc32 apart from SSE4.2), so it is
@@ -670,7 +692,7 @@ static void sha1_blocks(void *state, const unsigned char *p, size_t blocks) {
     sha1_blocks_arm(state, p, blocks);
 #else
 #if defined(DIGEST_X86)
-    if (__builtin_cpu_supports("sha") && __builtin_cpu_supports("sse4.1")) {
+    if (x86_has_sha()) {
         sha1_blocks_x86(state, p, blocks);
         return;
     }
@@ -880,7 +902,7 @@ static void sha256_blocks(void *state, const unsigned char *p, size_t blocks) {
     sha256_blocks_arm(state, p, blocks);
 #else
 #if defined(DIGEST_X86)
-    if (__builtin_cpu_supports("sha") && __builtin_cpu_supports("sse4.1")) {
+    if (x86_has_sha()) {
         sha256_blocks_x86(state, p, blocks);
         return;
     }
